@@ -10,17 +10,19 @@ document.addEventListener('DOMContentLoaded', () => {
   const sections = document.querySelectorAll('main section[id]');
   const revealTargets = document.querySelectorAll('[data-reveal]');
   const countTargets = document.querySelectorAll('[data-count]');
-  const filterPills = document.querySelectorAll('.filter-pill');
+  const filterTabs = document.querySelectorAll('.tab-btn');
+  const venturesGrid = document.getElementById('venturesGrid');
   const ventureCards = document.querySelectorAll('.venture-card');
   const inquireButtons = document.querySelectorAll('.venture-inquire-btn');
   const areaSelect = document.getElementById('areaOfInterest');
   const contactSection = document.getElementById('contact');
   const fullNameInput = document.getElementById('fullName');
+  const copyEmailBtn = document.getElementById('copyEmailBtn');
   const inquiryForm = document.getElementById('inquiryForm');
   const formFeedback = document.getElementById('formFeedback');
   const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-  // Sticky header, scroll progress bar & back-to-top visibility
+  // Sticky header, top scroll progress line & back-to-top visibility
   const handleScrollUI = () => {
     const scrollY = window.scrollY || window.pageYOffset;
 
@@ -72,8 +74,7 @@ document.addEventListener('DOMContentLoaded', () => {
         entries.forEach((entry) => {
           if (!entry.isIntersecting) return;
           const activeId = entry.target.getAttribute('id');
-          // Keep 'EXPERTISE' active while viewing the closely related 'advantage' section
-          const mappedId = activeId === 'advantage' ? 'expertise' : activeId;
+          const mappedId = activeId === 'advantage' ? 'ventures' : activeId;
           navLinks.forEach((link) => {
             const matches = link.getAttribute('href') === `#${mappedId}`;
             link.classList.toggle('active', matches);
@@ -81,7 +82,7 @@ document.addEventListener('DOMContentLoaded', () => {
         });
       },
       {
-        rootMargin: '-35% 0px -50% 0px',
+        rootMargin: '-32% 0px -52% 0px',
         threshold: 0.05,
       }
     );
@@ -89,7 +90,7 @@ document.addEventListener('DOMContentLoaded', () => {
     sections.forEach((section) => navObserver.observe(section));
   }
 
-  // Scroll-triggered section & card reveals
+  // Scroll-triggered section & block reveals
   if (revealTargets.length > 0) {
     if ('IntersectionObserver' in window && !prefersReducedMotion) {
       const revealObserver = new IntersectionObserver(
@@ -101,8 +102,8 @@ document.addEventListener('DOMContentLoaded', () => {
           });
         },
         {
-          rootMargin: '0px 0px -60px 0px',
-          threshold: 0.08,
+          rootMargin: '0px 0px -48px 0px',
+          threshold: 0.06,
         }
       );
 
@@ -112,14 +113,14 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   }
 
-  // Subtle metric count-up animation
+  // Subtle count-up animation for numeric career figures
   if (countTargets.length > 0 && 'IntersectionObserver' in window && !prefersReducedMotion) {
     const animateCounter = (el) => {
       const target = Number(el.dataset.count);
       const suffix = el.dataset.suffix || '';
       if (!Number.isFinite(target)) return;
 
-      const duration = 900;
+      const duration = 800;
       const startTime = performance.now();
 
       const step = (now) => {
@@ -145,23 +146,27 @@ document.addEventListener('DOMContentLoaded', () => {
           observer.unobserve(entry.target);
         });
       },
-      { threshold: 0.4 }
+      { threshold: 0.35 }
     );
 
     countTargets.forEach((el) => countObserver.observe(el));
   }
 
-  // Venture sector filtering
-  if (filterPills.length > 0 && ventureCards.length > 0) {
-    filterPills.forEach((pill) => {
-      pill.addEventListener('click', () => {
-        const selected = pill.dataset.filter || 'all';
+  // Venture underline tab filtering & asymmetric/uniform grid switching
+  if (filterTabs.length > 0 && ventureCards.length > 0) {
+    filterTabs.forEach((tab) => {
+      tab.addEventListener('click', () => {
+        const selected = tab.dataset.filter || 'all';
 
-        filterPills.forEach((btn) => {
-          const isSelected = btn === pill;
+        filterTabs.forEach((btn) => {
+          const isSelected = btn === tab;
           btn.classList.toggle('is-active', isSelected);
           btn.setAttribute('aria-pressed', String(isSelected));
         });
+
+        if (venturesGrid) {
+          venturesGrid.classList.toggle('is-filtered', selected !== 'all');
+        }
 
         ventureCards.forEach((card) => {
           const matches = selected === 'all' || card.dataset.category === selected;
@@ -192,6 +197,28 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   }
 
+  // Copy email address micro-interaction
+  if (copyEmailBtn && navigator.clipboard) {
+    copyEmailBtn.addEventListener('click', async () => {
+      const email = copyEmailBtn.dataset.email || '';
+      if (!email) return;
+
+      try {
+        await navigator.clipboard.writeText(email);
+        copyEmailBtn.classList.add('is-copied');
+        copyEmailBtn.innerHTML =
+          '<svg class="ui-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg><span>Copied</span>';
+        window.setTimeout(() => {
+          copyEmailBtn.classList.remove('is-copied');
+          copyEmailBtn.innerHTML =
+            '<svg class="ui-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg><span>Copy</span>';
+        }, 1800);
+      } catch {
+        window.location.href = `mailto:${email}`;
+      }
+    });
+  }
+
   // Inquiry form validation & honeypot spam check
   if (inquiryForm && formFeedback) {
     inquiryForm.addEventListener('submit', (event) => {
@@ -199,7 +226,6 @@ document.addEventListener('DOMContentLoaded', () => {
 
       const honeypot = document.getElementById('companyWebsite');
       if (honeypot && honeypot.value.trim() !== '') {
-        // Silently ignore automated spam submissions
         inquiryForm.reset();
         return;
       }
